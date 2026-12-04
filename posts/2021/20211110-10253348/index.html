@@ -1,6 +1,6 @@
 <!doctype html><html lang=en-us><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=description content="Uncle Joe teaches Elastic - 30 - Elasticsearch optimization tips (4/4) - Shard optimization management Planning considerations During search, each shard uses …"><title>Uncle Joe teaches Elastic - 30 - Elasticsearch optimization tips (4/4) - Shard optimization management · Ricky</title><link rel=canonical href=https://linzeyan.github.io/posts/2021/20211110-10253348/><link rel=icon type=image/svg+xml href=/images/site/highlight.svg><meta property="og:title" content="Uncle Joe teaches Elastic - 30 - Elasticsearch optimization tips (4/4) - Shard optimization management"><meta property="og:type" content="website"><meta property="og:description" content="Ricky's Page."><meta property="og:image" content="https://linzeyan.github.io/images/author/ava.jpg"><meta property="og:url" content="https://linzeyan.github.io/posts/2021/20211110-10253348/"><meta name=twitter:card content="summary"><meta name=twitter:title content="Uncle Joe teaches Elastic - 30 - Elasticsearch optimization tips (4/4) - Shard optimization management"><meta name=twitter:description content="Uncle Joe teaches Elastic - 30 - Elasticsearch optimization tips (4/4) - Shard optimization management Planning considerations During search, each shard uses one thread. Too many shards can slow things down. A node has multiple thread pools by function. The search (count/search/suggest) pool size is int((# of allocated processors * 3) / 2) + 1 and the default queue_size is 1000. The write (index/delete/update/bulk) pool size is # of allocated processors and the default queue_size is also 1000. (Official docs - Thread pools)"><script defer src=https://static.cloudflareinsights.com/beacon.min.js data-cf-beacon='{"token": "27a0cd9f0e3b46909879cf99f7cc6878"}'></script><script>{const t=e=>e==="dark"||e==="light"?e:"system";let e="system";try{const s=localStorage.getItem("site:color-scheme"),n=t(localStorage.getItem("darkmode:color-scheme")),o=t(localStorage.getItem("toha-modern-theme"));e=n!==s?n:o,localStorage.setItem("site:color-scheme",e),localStorage.setItem("darkmode:color-scheme",e),e==="system"?localStorage.removeItem("toha-modern-theme"):localStorage.setItem("toha-modern-theme",e)}catch{}const n=e==="dark"||e==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",n?"dark":"light"),document.documentElement.classList.toggle("dark",n)}</script><link rel="stylesheet" href="/styles/modern/main.a38b15025866b00bcea1eb5a97a78ee3cc4a22fbe02cc566e66f37586cfa0830.css" integrity="sha256-o4sVAlhmsAvOoetal6eO48xKIvvgLMVm5m83WGz6CDA=" crossorigin="anonymous"><link rel="stylesheet" href="/styles/modern/components-design.min.902df541de2e2b84856643494b282947ef5f588b8aeeab1fe3c0f93e975bd264.css" integrity="sha256-kC31Qd4uK4SFZkNJSygpR&#43;9fWIuK7qsf48D5Ppdb0mQ=" crossorigin="anonymous"><link rel="stylesheet" href="/styles/modern/site.min.6b8ae1b3c77a584af7c2626f85dd8502f60f7be867cc1fb4facf5e13f4fbc44f.css" integrity="sha256-a4rhs8d6WEr3wmJvhd2FAvYPe&#43;hnzB&#43;0&#43;s9eE/T7xE8=" crossorigin="anonymous">
 <script src=/modern.1d181965c6368d2837a468f5f3167d5e47bc0382a2a75a0588a05e4ac2220510.js integrity="sha256-HRgZZcY2jSg3pGj18xZ9Xke8A4Kip1oFiKBeSsIiBRA=" defer crossorigin=anonymous></script><script src=/modern-math.eb351b9a31f22953af4d936717d4f05ee101d4a66fc215f8cb92745d27b793ce.js integrity="sha256-6zUbmjHyKVOvTZNnF9TwXuEB1KZvwhX4y5J0XSe3k84=" defer crossorigin=anonymous></script></head><body class="blog-post min-h-screen bg-background text-foreground antialiased" x-data=modernShell><a class=docs-skip-link href=#main-content>Skip to content</a><header class="components-navbar sticky top-0 z-30" data-components-navbar><div class=components-navbar-inner><a href=/ class=components-navbar-brand><img src=/images/site/highlight.svg alt width=36 height=36>
-<span>Ricky</span></a><nav class=components-navbar-desktop data-alignment=center aria-label="Blog navigation"><ul class=components-nav-items><li><a class=components-nav-link href=/><span>Home</span></a></li><li><a class=components-nav-link href=/posts/><span>Posts</span></a></li><li><a class=components-nav-link href=/notes/><span>Notes</span></a></li><li><a class=components-nav-link href=https://linzeyan.github.io/activities><span>Activities</span></a></li><li><a class=components-nav-link href=https://transforms.pages.dev/><span>Transform</span></a></li></ul></nav><div class=components-navbar-tools><div class=components-navbar-actions></div><details class=components-navbar-language data-navbar-disclosure><summary class=components-nav-link>English</summary><ul class=components-nav-dropdown><li><a class=components-nav-link href=/zh-tw/posts/2021/20211110-10253348/ lang=zh-tw hreflang=zh-tw>Chinese</a></li></ul></details><div x-data=searchDialog data-search-index=/blog-search/en-0d315d531c1d665a169d1c5df90c50eb.94ad809ed4d5d1ed1c2999a31be549cd305223cc34bf699a05bcd1d498dfbe25.json x-cloak><button id=blog-search-trigger x-ref=trigger type=button class=docs-icon-button x-show=supported @click=open aria-haspopup=dialog aria-controls=blog-search-dialog aria-label=Search>
+<span>Ricky</span></a><nav class=components-navbar-desktop data-alignment=center aria-label="Blog navigation"><ul class=components-nav-items><li><a class=components-nav-link href=/><span>Home</span></a></li><li><a class=components-nav-link href=/posts/><span>Posts</span></a></li><li><a class=components-nav-link href=/notes/><span>Notes</span></a></li><li><a class=components-nav-link href=https://linzeyan.github.io/activities><span>Activities</span></a></li><li><a class=components-nav-link href=https://transforms.pages.dev/><span>Transform</span></a></li></ul></nav><div class=components-navbar-tools><div class=components-navbar-actions></div><details class=components-navbar-language data-navbar-disclosure><summary class=components-nav-link>English</summary><ul class=components-nav-dropdown><li><a class=components-nav-link href=/zh-tw/posts/2021/20211110-10253348/ lang=zh-tw hreflang=zh-tw>Chinese</a></li></ul></details><div x-data=searchDialog data-search-index=/blog-search/en-0d315d531c1d665a169d1c5df90c50eb.48d1a91fa0a6422d340341ece1b194a0fa7a06e792444c8e31faea10ced0f530.json x-cloak><button id=blog-search-trigger x-ref=trigger type=button class=docs-icon-button x-show=supported @click=open aria-haspopup=dialog aria-controls=blog-search-dialog aria-label=Search>
 <svg class="size-5" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
 </button>
 <dialog id=blog-search-dialog x-ref=dialog class=docs-search-dialog aria-labelledby=blog-search-title @close=onClose @cancel.prevent=close @keydown.escape.prevent.stop=close @pointerdown=startBackdrop @click=dismissBackdrop><h2 id=blog-search-title class=sr-only>Search</h2><div class=docs-search-input-row><form class="flex min-w-0 flex-1 items-center gap-3" role=search @submit.prevent=search><svg class="size-5 shrink-0 text-muted-foreground" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
@@ -11,7 +11,9 @@
 <span class=sr-only x-show="state === 'ready' && results.length > 0">Matching pages are listed below.</span>
 <span class="block px-4 py-3" x-show="state === 'error'">Search is unavailable. Please try again.</span></div><button type=button class="docs-nav-link mx-2 mb-2" x-show="state === 'error'" @click=search>Try again</button><ul id=blog-search-results class=docs-search-results x-show="results.length > 0" :inert="state !== 'ready'"><template x-for="(result, resultIndex) in results" :key=result.url><li><a class=docs-search-result data-search-result :href=result.url @keydown.down.prevent="focusResult(resultIndex + 1)" @keydown.up.prevent="focusResult(resultIndex - 1)"><span class=docs-search-breadcrumbs x-show=result.breadcrumbs.length><template x-for="(crumb, crumbIndex) in result.breadcrumbs" :key=crumbIndex><span class="inline-flex min-w-0 items-center gap-1"><span x-text=crumb></span><template x-if="crumbIndex < result.breadcrumbs.length - 1"><svg class="size-3 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></template></span></template></span><span class=docs-search-result-title><template x-for="(part, partIndex) in result.titleParts" :key=partIndex><span :data-match=part.match x-text=part.text></span></template></span><span class=docs-search-snippet x-show=result.snippet><template x-for="(part, partIndex) in result.snippetParts" :key=partIndex><span :data-match=part.match x-text=part.text></span></template></span></a></li></template></ul></div></dialog></div><button type=button class="docs-icon-button components-theme-toggle" x-cloak @click=toggleTheme :aria-pressed=dark aria-label="Dark mode">
 <span x-show=!dark><svg class="size-6" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
-<span x-show=dark x-cloak><svg class="size-6" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.985 12.486a9 9 0 11-9.473-9.472c.405-.022.617.46.402.803a6 6 0 008.268 8.268c.344-.215.825-.004.803.401"/></svg></span></button><details class=components-navbar-mobile data-navbar-disclosure data-navbar-drawer><summary class=docs-icon-button aria-label="Blog navigation"><span class=components-menu-open><svg class="size-6" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></span><span class=components-menu-close><svg class="size-6" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></summary><nav class=components-navbar-drawer aria-label="Blog navigation"><ul class=components-nav-items><li><a class=components-nav-link href=/><span>Home</span></a></li><li><a class=components-nav-link href=/posts/><span>Posts</span></a></li><li><a class=components-nav-link href=/notes/><span>Notes</span></a></li><li><a class=components-nav-link href=https://linzeyan.github.io/activities><span>Activities</span></a></li><li><a class=components-nav-link href=https://transforms.pages.dev/><span>Transform</span></a></li></ul></nav></details></div></div></header><div class=blog-layout><aside class="blog-sidebar border-b border-border lg:border-r lg:border-b-0"><details class=blog-navigation data-responsive-navigation open><summary class="flex cursor-pointer items-center justify-between px-5 py-4 text-sm font-medium lg:hidden">Browse the blog<svg class="docs-chevron size-4" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"/></svg></summary><nav class="px-4 pt-1 pb-5 lg:px-5 lg:py-8" aria-label="Browse the blog"><a class=docs-nav-link href=/posts/>Posts</a><ul class="mt-1 space-y-1"><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/3d-printing/><span class="min-w-0 truncate">3D Printing</span>
+<span x-show=dark x-cloak><svg class="size-6" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.985 12.486a9 9 0 11-9.473-9.472c.405-.022.617.46.402.803a6 6 0 008.268 8.268c.344-.215.825-.004.803.401"/></svg></span></button><details class=components-navbar-mobile data-navbar-disclosure data-navbar-drawer><summary class=docs-icon-button aria-label="Blog navigation"><span class=components-menu-open><svg class="size-6" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></span><span class=components-menu-close><svg class="size-6" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></summary><nav class=components-navbar-drawer aria-label="Blog navigation"><ul class=components-nav-items><li><a class=components-nav-link href=/><span>Home</span></a></li><li><a class=components-nav-link href=/posts/><span>Posts</span></a></li><li><a class=components-nav-link href=/notes/><span>Notes</span></a></li><li><a class=components-nav-link href=https://linzeyan.github.io/activities><span>Activities</span></a></li><li><a class=components-nav-link href=https://transforms.pages.dev/><span>Transform</span></a></li></ul></nav></details></div></div></header><div class=blog-layout><aside class="blog-sidebar border-b border-border lg:border-r lg:border-b-0"><details class=blog-navigation data-responsive-navigation open><summary class="flex cursor-pointer items-center justify-between px-5 py-4 text-sm font-medium lg:hidden">Browse the blog<svg class="docs-chevron size-4" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"/></svg></summary><nav class="px-4 pt-1 pb-5 lg:px-5 lg:py-8" aria-label="Browse the blog"><a class=docs-nav-link href=/posts/>Posts</a><ul class="mt-1 space-y-1"><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/3d/><span class="min-w-0 truncate">3D</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/3d-printing/><span class="min-w-0 truncate">3D Printing</span>
 <span class=blog-sidebar-count aria-hidden=true>3</span>
 <span class=sr-only>3 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/a10/><span class="min-w-0 truncate">A10</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -24,16 +26,18 @@
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/aes/><span class="min-w-0 truncate">AES</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/agent/><span class="min-w-0 truncate">Agent</span>
-<span class=blog-sidebar-count aria-hidden=true>4</span>
-<span class=sr-only>4 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/agent-code/><span class="min-w-0 truncate">Agent-Code</span>
+<span class=blog-sidebar-count aria-hidden=true>5</span>
+<span class=sr-only>5 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/agent-code/><span class="min-w-0 truncate">Agent-Code</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/ai/><span class="min-w-0 truncate">AI</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/algorithm/><span class="min-w-0 truncate">Algorithm</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/aliyun/><span class="min-w-0 truncate">Aliyun</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/android/><span class="min-w-0 truncate">Android</span>
-<span class=blog-sidebar-count aria-hidden=true>2</span>
-<span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/ansible/><span class="min-w-0 truncate">Ansible</span>
+<span class=blog-sidebar-count aria-hidden=true>3</span>
+<span class=sr-only>3 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/ansible/><span class="min-w-0 truncate">Ansible</span>
 <span class=blog-sidebar-count aria-hidden=true>16</span>
 <span class=sr-only>16 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/app/><span class="min-w-0 truncate">APP</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -56,8 +60,8 @@
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/authorized-penetration-testing/><span class="min-w-0 truncate">Authorized Penetration Testing</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/aws/><span class="min-w-0 truncate">AWS</span>
-<span class=blog-sidebar-count aria-hidden=true>1</span>
-<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/bash/><span class="min-w-0 truncate">BASH</span>
+<span class=blog-sidebar-count aria-hidden=true>2</span>
+<span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/bash/><span class="min-w-0 truncate">BASH</span>
 <span class=blog-sidebar-count aria-hidden=true>8</span>
 <span class=sr-only>8 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/bastion/><span class="min-w-0 truncate">Bastion</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -71,13 +75,15 @@
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/bitcoin/><span class="min-w-0 truncate">BitCoin</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/blender/><span class="min-w-0 truncate">Blender</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/board-game/><span class="min-w-0 truncate">Board Game</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/bookmark/><span class="min-w-0 truncate">Bookmark</span>
-<span class=blog-sidebar-count aria-hidden=true>12</span>
-<span class=sr-only>12 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/browser/><span class="min-w-0 truncate">Browser</span>
-<span class=blog-sidebar-count aria-hidden=true>7</span>
-<span class=sr-only>7 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/bug/><span class="min-w-0 truncate">Bug</span>
+<span class=blog-sidebar-count aria-hidden=true>13</span>
+<span class=sr-only>13 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/browser/><span class="min-w-0 truncate">Browser</span>
+<span class=blog-sidebar-count aria-hidden=true>8</span>
+<span class=sr-only>8 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/bug/><span class="min-w-0 truncate">Bug</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/byte/><span class="min-w-0 truncate">Byte</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -170,14 +176,14 @@
 <span class=sr-only>4 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/dns-01/><span class="min-w-0 truncate">DNS-01</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/docker/><span class="min-w-0 truncate">Docker</span>
-<span class=blog-sidebar-count aria-hidden=true>15</span>
-<span class=sr-only>15 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/ec2/><span class="min-w-0 truncate">EC2</span>
+<span class=blog-sidebar-count aria-hidden=true>16</span>
+<span class=sr-only>16 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/ec2/><span class="min-w-0 truncate">EC2</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/education/><span class="min-w-0 truncate">Education</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/eff/><span class="min-w-0 truncate">EFF</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
-<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/elasticsearch/ aria-current=location><span class="min-w-0 truncate">ElasticSearch</span>
+<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/elasticsearch/ aria-current=location><span class="min-w-0 truncate">Elasticsearch</span>
 <span class=blog-sidebar-count aria-hidden=true>3</span>
 <span class=sr-only>3 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/elk/ aria-current=location><span class="min-w-0 truncate">ELK</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
@@ -192,12 +198,12 @@
 <span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/esxi/><span class="min-w-0 truncate">ESXi</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/extension/><span class="min-w-0 truncate">Extension</span>
+<span class=blog-sidebar-count aria-hidden=true>3</span>
+<span class=sr-only>3 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/file-sharing/><span class="min-w-0 truncate">File Sharing</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/file-storage/><span class="min-w-0 truncate">File Storage</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
-<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/file-sharing/><span class="min-w-0 truncate">File-Sharing</span>
-<span class=blog-sidebar-count aria-hidden=true>2</span>
-<span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/firewall/><span class="min-w-0 truncate">Firewall</span>
+<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/firewall/><span class="min-w-0 truncate">Firewall</span>
 <span class=blog-sidebar-count aria-hidden=true>5</span>
 <span class=sr-only>5 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/fortigate/><span class="min-w-0 truncate">Fortigate</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -213,11 +219,11 @@
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/gimp/><span class="min-w-0 truncate">GIMP</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
-<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/gin/><span class="min-w-0 truncate">GIN</span>
+<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/gin/><span class="min-w-0 truncate">Gin</span>
 <span class=blog-sidebar-count aria-hidden=true>3</span>
 <span class=sr-only>3 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/git/><span class="min-w-0 truncate">Git</span>
-<span class=blog-sidebar-count aria-hidden=true>8</span>
-<span class=sr-only>8 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/gitbook/><span class="min-w-0 truncate">GitBook</span>
+<span class=blog-sidebar-count aria-hidden=true>9</span>
+<span class=sr-only>9 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/gitbook/><span class="min-w-0 truncate">GitBook</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/github/><span class="min-w-0 truncate">Github</span>
 <span class=blog-sidebar-count aria-hidden=true>8</span>
@@ -236,6 +242,8 @@
 <span class=sr-only>3 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/google/><span class="min-w-0 truncate">Google</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/gpg/><span class="min-w-0 truncate">GPG</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/gpui/><span class="min-w-0 truncate">GPUI</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/graphql/><span class="min-w-0 truncate">GraphQL</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
@@ -258,6 +266,8 @@
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/ide/><span class="min-w-0 truncate">IDE</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/image/><span class="min-w-0 truncate">Image</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/image-generation/><span class="min-w-0 truncate">Image Generation</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/image-hosting/><span class="min-w-0 truncate">Image Hosting</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -314,10 +324,10 @@
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/linkerd/><span class="min-w-0 truncate">Linkerd</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/links/ aria-current=location><span class="min-w-0 truncate">Links</span>
-<span class=blog-sidebar-count aria-hidden=true>293</span>
-<span class=sr-only>293 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/linux/><span class="min-w-0 truncate">Linux</span>
-<span class=blog-sidebar-count aria-hidden=true>49</span>
-<span class=sr-only>49 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/litellm/><span class="min-w-0 truncate">Litellm</span>
+<span class=blog-sidebar-count aria-hidden=true>294</span>
+<span class=sr-only>294 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/linux/><span class="min-w-0 truncate">Linux</span>
+<span class=blog-sidebar-count aria-hidden=true>50</span>
+<span class=sr-only>50 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/litellm/><span class="min-w-0 truncate">Litellm</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/llamafile/><span class="min-w-0 truncate">Llamafile</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -334,8 +344,8 @@
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/machinelearning/><span class="min-w-0 truncate">Machinelearning</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/macos/><span class="min-w-0 truncate">MacOS</span>
-<span class=blog-sidebar-count aria-hidden=true>18</span>
-<span class=sr-only>18 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/malware/><span class="min-w-0 truncate">Malware</span>
+<span class=blog-sidebar-count aria-hidden=true>19</span>
+<span class=sr-only>19 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/malware/><span class="min-w-0 truncate">Malware</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/manga/><span class="min-w-0 truncate">Manga</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -346,8 +356,8 @@
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/mattermost/><span class="min-w-0 truncate">Mattermost</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/mcp/><span class="min-w-0 truncate">MCP</span>
-<span class=blog-sidebar-count aria-hidden=true>2</span>
-<span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/meilisearch/><span class="min-w-0 truncate">Meilisearch</span>
+<span class=blog-sidebar-count aria-hidden=true>3</span>
+<span class=sr-only>3 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/meilisearch/><span class="min-w-0 truncate">Meilisearch</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/memory/><span class="min-w-0 truncate">Memory</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -468,8 +478,8 @@
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/rr/><span class="min-w-0 truncate">Rr</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/rust/><span class="min-w-0 truncate">Rust</span>
-<span class=blog-sidebar-count aria-hidden=true>8</span>
-<span class=sr-only>8 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/rustdesk/><span class="min-w-0 truncate">RustDesk</span>
+<span class=blog-sidebar-count aria-hidden=true>9</span>
+<span class=sr-only>9 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/rustdesk/><span class="min-w-0 truncate">RustDesk</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/s3/><span class="min-w-0 truncate">S3</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -488,8 +498,8 @@
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/self-host/><span class="min-w-0 truncate">Self-Host</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/self-hosted/><span class="min-w-0 truncate">Self-Hosted</span>
-<span class=blog-sidebar-count aria-hidden=true>2</span>
-<span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/sentry/><span class="min-w-0 truncate">Sentry</span>
+<span class=blog-sidebar-count aria-hidden=true>3</span>
+<span class=sr-only>3 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/sentry/><span class="min-w-0 truncate">Sentry</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/service-mesh/><span class="min-w-0 truncate">Service Mesh</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -498,14 +508,16 @@
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/shell/><span class="min-w-0 truncate">SHELL</span>
 <span class=blog-sidebar-count aria-hidden=true>17</span>
 <span class=sr-only>17 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/skill/><span class="min-w-0 truncate">Skill</span>
-<span class=blog-sidebar-count aria-hidden=true>9</span>
-<span class=sr-only>9 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/slides/><span class="min-w-0 truncate">Slides</span>
+<span class=blog-sidebar-count aria-hidden=true>10</span>
+<span class=sr-only>10 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/slides/><span class="min-w-0 truncate">Slides</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/snow/><span class="min-w-0 truncate">Snow</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/software/><span class="min-w-0 truncate">Software</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/sonarqube/><span class="min-w-0 truncate">SonarQube</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/sourcetree/><span class="min-w-0 truncate">Sourcetree</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/sql/><span class="min-w-0 truncate">SQL</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
@@ -518,6 +530,8 @@
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/string/><span class="min-w-0 truncate">String</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/stt/><span class="min-w-0 truncate">STT</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/subtitle/><span class="min-w-0 truncate">Subtitle</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/svg/><span class="min-w-0 truncate">SVG</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -605,7 +619,7 @@
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/vpn/><span class="min-w-0 truncate">VPN</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
-<span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/vscode/><span class="min-w-0 truncate">VSCode</span>
+<span class=sr-only>2 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/vscode/><span class="min-w-0 truncate">VScode</span>
 <span class=blog-sidebar-count aria-hidden=true>3</span>
 <span class=sr-only>3 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/waf/><span class="min-w-0 truncate">WAF</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -620,8 +634,8 @@
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/webp/><span class="min-w-0 truncate">Webp</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/windows/><span class="min-w-0 truncate">Windows</span>
-<span class=blog-sidebar-count aria-hidden=true>6</span>
-<span class=sr-only>6 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/wsl/><span class="min-w-0 truncate">WSL</span>
+<span class=blog-sidebar-count aria-hidden=true>7</span>
+<span class=sr-only>7 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/wsl/><span class="min-w-0 truncate">WSL</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/xdg-base-directory/><span class="min-w-0 truncate">XDG Base Directory</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -635,11 +649,13 @@
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/zim/><span class="min-w-0 truncate">Zim</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
-<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/zsh/><span class="min-w-0 truncate">Zsh</span>
+<span class=sr-only>1 post</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/zsh/><span class="min-w-0 truncate">ZSH</span>
 <span class=blog-sidebar-count aria-hidden=true>5</span>
 <span class=sr-only>5 posts</span></a></li><li><a class="docs-nav-link items-center justify-between gap-2" href=/categories/%E5%8F%B0%E8%AA%9E/><span class="min-w-0 truncate">台語</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
-<span class=sr-only>1 post</span></a></li></ul><ul class="mt-5 space-y-5 border-t border-border pt-4"><li class=px-3><h2 class="mb-2 text-xs font-semibold tracking-wide text-link uppercase"><a class="hover:underline aria-[current=page]:underline" href=/tags/>Tags</a></h2><ul class="flex flex-wrap gap-1.5" role=list><li class=min-w-0><a class=blog-sidebar-tag href=/tags/3d-printing/><span class=min-w-0>3D Printing</span>
+<span class=sr-only>1 post</span></a></li></ul><ul class="mt-5 space-y-5 border-t border-border pt-4"><li class=px-3><h2 class="mb-2 text-xs font-semibold tracking-wide text-link uppercase"><a class="hover:underline aria-[current=page]:underline" href=/tags/>Tags</a></h2><ul class="flex flex-wrap gap-1.5" role=list><li class=min-w-0><a class=blog-sidebar-tag href=/tags/3d/><span class=min-w-0>3D</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/3d-printing/><span class=min-w-0>3D Printing</span>
 <span class=blog-sidebar-count aria-hidden=true>3</span>
 <span class=sr-only>3 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/a10/><span class=min-w-0>A10</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -652,16 +668,18 @@
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/aes/><span class=min-w-0>AES</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/agent/><span class=min-w-0>Agent</span>
-<span class=blog-sidebar-count aria-hidden=true>4</span>
-<span class=sr-only>4 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/agent-code/><span class=min-w-0>Agent-Code</span>
+<span class=blog-sidebar-count aria-hidden=true>5</span>
+<span class=sr-only>5 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/agent-code/><span class=min-w-0>Agent-Code</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/ai/><span class=min-w-0>AI</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/algorithm/><span class=min-w-0>Algorithm</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/aliyun/><span class=min-w-0>Aliyun</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/android/><span class=min-w-0>Android</span>
-<span class=blog-sidebar-count aria-hidden=true>2</span>
-<span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/ansible/><span class=min-w-0>Ansible</span>
+<span class=blog-sidebar-count aria-hidden=true>3</span>
+<span class=sr-only>3 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/ansible/><span class=min-w-0>Ansible</span>
 <span class=blog-sidebar-count aria-hidden=true>16</span>
 <span class=sr-only>16 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/app/><span class=min-w-0>APP</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -684,8 +702,8 @@
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/authorized-penetration-testing/><span class=min-w-0>Authorized Penetration Testing</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/aws/><span class=min-w-0>AWS</span>
-<span class=blog-sidebar-count aria-hidden=true>1</span>
-<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/bash/><span class=min-w-0>Bash</span>
+<span class=blog-sidebar-count aria-hidden=true>2</span>
+<span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/bash/><span class=min-w-0>BASH</span>
 <span class=blog-sidebar-count aria-hidden=true>8</span>
 <span class=sr-only>8 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/bastion/><span class=min-w-0>Bastion</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -699,13 +717,15 @@
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/bitcoin/><span class=min-w-0>BitCoin</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/blender/><span class=min-w-0>Blender</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/board-game/><span class=min-w-0>Board Game</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/bookmark/><span class=min-w-0>Bookmark</span>
-<span class=blog-sidebar-count aria-hidden=true>12</span>
-<span class=sr-only>12 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/browser/><span class=min-w-0>Browser</span>
-<span class=blog-sidebar-count aria-hidden=true>7</span>
-<span class=sr-only>7 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/bug/><span class=min-w-0>Bug</span>
+<span class=blog-sidebar-count aria-hidden=true>13</span>
+<span class=sr-only>13 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/browser/><span class=min-w-0>Browser</span>
+<span class=blog-sidebar-count aria-hidden=true>8</span>
+<span class=sr-only>8 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/bug/><span class=min-w-0>Bug</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/byte/><span class=min-w-0>Byte</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -800,8 +820,8 @@
 <span class=sr-only>4 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/dns-01/><span class=min-w-0>DNS-01</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/docker/><span class=min-w-0>Docker</span>
-<span class=blog-sidebar-count aria-hidden=true>15</span>
-<span class=sr-only>15 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/ec2/><span class=min-w-0>EC2</span>
+<span class=blog-sidebar-count aria-hidden=true>16</span>
+<span class=sr-only>16 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/ec2/><span class=min-w-0>EC2</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/education/><span class=min-w-0>Education</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -822,12 +842,12 @@
 <span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/esxi/><span class=min-w-0>ESXi</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/extension/><span class=min-w-0>Extension</span>
+<span class=blog-sidebar-count aria-hidden=true>3</span>
+<span class=sr-only>3 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/file-sharing/><span class=min-w-0>File Sharing</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/file-storage/><span class=min-w-0>File Storage</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
-<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/file-sharing/><span class=min-w-0>File-Sharing</span>
-<span class=blog-sidebar-count aria-hidden=true>2</span>
-<span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/firewall/><span class=min-w-0>Firewall</span>
+<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/firewall/><span class=min-w-0>Firewall</span>
 <span class=blog-sidebar-count aria-hidden=true>5</span>
 <span class=sr-only>5 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/fortigate/><span class=min-w-0>Fortigate</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -846,10 +866,10 @@
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/gin/><span class=min-w-0>Gin</span>
 <span class=blog-sidebar-count aria-hidden=true>3</span>
 <span class=sr-only>3 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/git/><span class=min-w-0>Git</span>
-<span class=blog-sidebar-count aria-hidden=true>8</span>
-<span class=sr-only>8 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/gitbook/><span class=min-w-0>GitBook</span>
+<span class=blog-sidebar-count aria-hidden=true>9</span>
+<span class=sr-only>9 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/gitbook/><span class=min-w-0>GitBook</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
-<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/github/><span class=min-w-0>Github</span>
+<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/github/><span class=min-w-0>GitHub</span>
 <span class=blog-sidebar-count aria-hidden=true>8</span>
 <span class=sr-only>8 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/gitlab/><span class=min-w-0>Gitlab</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
@@ -866,6 +886,8 @@
 <span class=sr-only>3 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/google/><span class=min-w-0>Google</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/gpg/><span class=min-w-0>GPG</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/gpui/><span class=min-w-0>GPUI</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/graphql/><span class=min-w-0>GraphQL</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
@@ -888,6 +910,8 @@
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/ide/><span class=min-w-0>IDE</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/image/><span class=min-w-0>Image</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/image-generation/><span class=min-w-0>Image Generation</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/image-hosting/><span class=min-w-0>Image Hosting</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -946,14 +970,14 @@
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/linkerd/><span class=min-w-0>Linkerd</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/links/><span class=min-w-0>Links</span>
-<span class=blog-sidebar-count aria-hidden=true>293</span>
-<span class=sr-only>293 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/linux/><span class=min-w-0>Linux</span>
-<span class=blog-sidebar-count aria-hidden=true>49</span>
-<span class=sr-only>49 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/litellm/><span class=min-w-0>Litellm</span>
+<span class=blog-sidebar-count aria-hidden=true>294</span>
+<span class=sr-only>294 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/linux/><span class=min-w-0>Linux</span>
+<span class=blog-sidebar-count aria-hidden=true>50</span>
+<span class=sr-only>50 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/litellm/><span class=min-w-0>Litellm</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/llamafile/><span class=min-w-0>Llamafile</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
-<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/llm/><span class=min-w-0>LLM</span>
+<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/llm/><span class=min-w-0>Llm</span>
 <span class=blog-sidebar-count aria-hidden=true>10</span>
 <span class=sr-only>10 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/log/><span class=min-w-0>Log</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -966,8 +990,8 @@
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/machinelearning/><span class=min-w-0>Machinelearning</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/macos/><span class=min-w-0>MacOS</span>
-<span class=blog-sidebar-count aria-hidden=true>18</span>
-<span class=sr-only>18 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/malware/><span class=min-w-0>Malware</span>
+<span class=blog-sidebar-count aria-hidden=true>19</span>
+<span class=sr-only>19 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/malware/><span class=min-w-0>Malware</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/manga/><span class=min-w-0>Manga</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -978,8 +1002,8 @@
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/mattermost/><span class=min-w-0>Mattermost</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/mcp/><span class=min-w-0>MCP</span>
-<span class=blog-sidebar-count aria-hidden=true>2</span>
-<span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/meilisearch/><span class=min-w-0>Meilisearch</span>
+<span class=blog-sidebar-count aria-hidden=true>3</span>
+<span class=sr-only>3 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/meilisearch/><span class=min-w-0>Meilisearch</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/memory/><span class=min-w-0>Memory</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -1100,8 +1124,8 @@
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/rr/><span class=min-w-0>Rr</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/rust/><span class=min-w-0>Rust</span>
-<span class=blog-sidebar-count aria-hidden=true>8</span>
-<span class=sr-only>8 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/rustdesk/><span class=min-w-0>RustDesk</span>
+<span class=blog-sidebar-count aria-hidden=true>9</span>
+<span class=sr-only>9 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/rustdesk/><span class=min-w-0>RustDesk</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/s3/><span class=min-w-0>S3</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -1120,8 +1144,8 @@
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/self-host/><span class=min-w-0>Self-Host</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/self-hosted/><span class=min-w-0>Self-Hosted</span>
-<span class=blog-sidebar-count aria-hidden=true>2</span>
-<span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/sentry/><span class=min-w-0>Sentry</span>
+<span class=blog-sidebar-count aria-hidden=true>3</span>
+<span class=sr-only>3 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/sentry/><span class=min-w-0>Sentry</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/service-mesh/><span class=min-w-0>Service Mesh</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -1130,14 +1154,16 @@
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/shell/><span class=min-w-0>SHELL</span>
 <span class=blog-sidebar-count aria-hidden=true>17</span>
 <span class=sr-only>17 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/skill/><span class=min-w-0>Skill</span>
-<span class=blog-sidebar-count aria-hidden=true>9</span>
-<span class=sr-only>9 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/slides/><span class=min-w-0>Slides</span>
+<span class=blog-sidebar-count aria-hidden=true>10</span>
+<span class=sr-only>10 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/slides/><span class=min-w-0>Slides</span>
 <span class=blog-sidebar-count aria-hidden=true>5</span>
 <span class=sr-only>5 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/snow/><span class=min-w-0>Snow</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/software/><span class=min-w-0>Software</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
 <span class=sr-only>2 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/sonarqube/><span class=min-w-0>SonarQube</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/sourcetree/><span class=min-w-0>Sourcetree</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/sql/><span class=min-w-0>SQL</span>
 <span class=blog-sidebar-count aria-hidden=true>2</span>
@@ -1150,6 +1176,8 @@
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/string/><span class=min-w-0>String</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/stt/><span class=min-w-0>STT</span>
+<span class=blog-sidebar-count aria-hidden=true>1</span>
+<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/subtitle/><span class=min-w-0>Subtitle</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/svg/><span class=min-w-0>SVG</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -1254,8 +1282,8 @@
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/webp/><span class=min-w-0>Webp</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/windows/><span class=min-w-0>Windows</span>
-<span class=blog-sidebar-count aria-hidden=true>6</span>
-<span class=sr-only>6 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/wsl/><span class=min-w-0>WSL</span>
+<span class=blog-sidebar-count aria-hidden=true>7</span>
+<span class=sr-only>7 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/wsl/><span class=min-w-0>WSL</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/xdg-base-directory/><span class=min-w-0>XDG Base Directory</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
@@ -1269,7 +1297,7 @@
 <span class=blog-sidebar-count aria-hidden=true>1</span>
 <span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/zim/><span class=min-w-0>Zim</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
-<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/zsh/><span class=min-w-0>ZSH</span>
+<span class=sr-only>1 post</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/zsh/><span class=min-w-0>Zsh</span>
 <span class=blog-sidebar-count aria-hidden=true>5</span>
 <span class=sr-only>5 posts</span></a></li><li class=min-w-0><a class=blog-sidebar-tag href=/tags/%E5%8F%B0%E8%AA%9E/><span class=min-w-0>台語</span>
 <span class=blog-sidebar-count aria-hidden=true>1</span>
