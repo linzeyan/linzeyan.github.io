@@ -1,0 +1,100 @@
+{{- $page := . -}}
+{{- $root := partial "blog/root.html" . -}}
+{{- $sponsor := site.Params.sponsor -}}
+{{- $icons := slice -}}
+{{- range (index hugo.Data site.Language.Lang).sections.projects.projects -}}
+  {{- if in (slice "App Store" "Desktop Apps" "Web" "桌面應用" "網頁") (index .tags 0) -}}
+    {{- with resources.Get .logo }}{{ $icons = $icons | append . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+<!DOCTYPE html>
+<html lang="{{ site.Language.Locale | default site.Language.Lang }}">
+{{ partial "blog/head.html" (dict "page" $page "title" (printf "%s · %s" .Title site.Title)) }}
+<body class="flex min-h-screen flex-col bg-background text-foreground antialiased" x-data="modernShell">
+  <a class="docs-skip-link" href="#main-content">{{ i18n "docs_skip_content" }}</a>
+  {{ partial "blog/header.html" (dict "page" $page "root" $root) }}
+  <main id="main-content" class="mx-auto grid w-full max-w-7xl flex-1 content-start gap-x-24 gap-y-12 px-6 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:py-20" tabindex="-1">
+    <header>
+      <h1 class="text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">{{ .Title }}</h1>
+      <p class="mt-5 max-w-lg text-lg leading-8 text-pretty text-muted-foreground">{{ .Description }}</p>
+    </header>
+
+    <div class="space-y-10 lg:row-span-2">
+      <section aria-labelledby="kofi">
+        <h2 id="kofi" class="text-2xl font-semibold tracking-tight">Ko-fi</h2>
+        <p class="mt-2 leading-7 text-muted-foreground">{{ .Params.kofi.text }}</p>
+        <a class="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 font-medium text-primary-foreground transition-[background-color,scale] hover:bg-primary/90 active:scale-[0.96]" href="{{ $sponsor.kofi }}" target="_blank" rel="noopener">
+          <svg class="size-5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/></svg>{{ .Params.kofi.button }}
+        </a>
+      </section>
+
+      <section class="border-t border-border pt-10" aria-labelledby="crypto">
+        <h2 id="crypto" class="text-2xl font-semibold tracking-tight">{{ .Params.crypto.title }}</h2>
+        <p class="mt-2 max-w-xl leading-7 text-pretty text-muted-foreground">{{ .Params.crypto.text }}</p>
+        <div class="mt-6 divide-y divide-border border-y border-border">
+          {{ range $i, $wallet := $sponsor.crypto }}
+          {{ $prefix := cond (strings.HasPrefix .address "0x") "0x" "" }}
+          {{ $rest := strings.TrimPrefix $prefix .address }}
+          <details class="group/row" name="wallet"{{ if eq $i 0 }} open{{ end }}>
+            <summary class="flex min-h-14 cursor-pointer list-none items-center gap-4 py-3 [&::-webkit-details-marker]:hidden">
+              <span class="w-14 shrink-0 font-semibold">{{ .coin }}</span>
+              <span class="min-w-0 flex-1 leading-6 text-pretty">{{ range $n, $network := .networks }}{{ if $n }}{{ $page.Params.crypto.separator }}{{ end }}<span class="whitespace-nowrap">{{ $network }}</span>{{ end }}</span>
+              {{ partial "components/icon.html" (dict "name" "chevron-down" "class" "size-4 shrink-0 text-muted-foreground transition-transform group-open/row:rotate-180") }}
+            </summary>
+            <div class="flex items-start gap-8 pt-2 pb-8">
+              <div class="min-w-0 flex-1">
+                <p class="font-mono text-lg leading-8 text-balance select-all" data-address translate="no">
+                  {{- with $prefix }}<span class="mr-2 inline-block">{{ . }}</span>{{ end -}}
+                  {{- range seq 0 4 (sub (len $rest) 1) }}<span class="mr-2 inline-block">{{ substr $rest . 4 }}</span>{{ end -}}
+                </p>
+                <button type="button" class="group/copy mt-5 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-surface px-5 font-medium transition-[background-color,scale] hover:bg-muted active:scale-[0.96]" data-copy="{{ .address }}" data-copied="{{ $page.Params.crypto.copied }}" data-failed="{{ $page.Params.crypto.failed }}">
+                  <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="group-data-done/copy:hidden"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></g><path class="hidden group-data-done/copy:block" d="M20 6 9 17l-5-5"/></svg>
+                  <span class="grid justify-items-start"><span class="col-start-1 row-start-1 group-data-done/copy:invisible">{{ $page.Params.crypto.copy }}</span><span class="invisible col-start-1 row-start-1 group-data-done/copy:visible">{{ $page.Params.crypto.copied }}</span></span>
+                </button>
+                <p class="mt-3 text-sm text-muted-foreground empty:hidden" role="status"></p>
+              </div>
+              {{ with images.QR .address (dict "level" "medium" "scale" 8) }}
+              <div class="hidden shrink-0 rounded-xl bg-white p-1 outline outline-black/10 sm:block dark:outline-white/10">
+                <img class="size-40" src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="{{ printf $page.Params.crypto.qr $wallet.coin (delimit $wallet.networks $page.Params.crypto.separator) }}" style="image-rendering: pixelated">
+              </div>
+              {{ end }}
+            </div>
+          </details>
+          {{ end }}
+        </div>
+        <p class="mt-6 max-w-xl text-sm leading-6 text-pretty text-muted-foreground">{{ .Params.crypto.note }}</p>
+      </section>
+      <script>
+        for (const button of document.querySelectorAll('[data-copy]')) {
+          const status = button.nextElementSibling
+          let timer
+          button.addEventListener('click', async () => {
+            clearTimeout(timer)
+            let copied = true
+            try {
+              await navigator.clipboard.writeText(button.dataset.copy)
+            } catch {
+              copied = false
+              getSelection().selectAllChildren(button.previousElementSibling)
+            }
+            button.toggleAttribute('data-done', copied)
+            status.classList.toggle('sr-only', copied)
+            status.textContent = copied ? button.dataset.copied : button.dataset.failed
+            if (copied) timer = setTimeout(() => { button.removeAttribute('data-done'); status.textContent = '' }, 2000)
+          })
+        }
+      </script>
+    </div>
+
+    <aside>
+      <div class="grid max-w-sm grid-cols-6 gap-3" aria-hidden="true">
+        {{ range first 30 $icons }}<img class="aspect-square w-full rounded-[22%]" src="{{ .RelPermalink }}" width="48" height="48" alt="" loading="lazy">{{ end }}
+      </div>
+      <a class="mt-6 inline-flex min-h-11 items-center font-medium text-link underline decoration-link/40 underline-offset-4 hover:decoration-link" href="{{ "#projects" | printf "%s%s" site.Home.RelPermalink }}">{{ .Params.projects }}</a>
+    </aside>
+  </main>
+  <footer class="border-t border-border">
+    <p class="mx-auto max-w-7xl px-6 py-8 text-sm text-muted-foreground">© {{ now.Year }} {{ site.Title }}</p>
+  </footer>
+</body>
+</html>
