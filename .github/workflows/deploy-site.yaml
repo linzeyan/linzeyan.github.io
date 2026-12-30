@@ -24,7 +24,7 @@ jobs:
       # Hugo and Dart Sass at the versions in mise.toml, the ones `make run`
       # builds with. toha needs `sass` on PATH for its Bootstrap stylesheet.
       - name: Setup Hugo and Dart Sass
-        uses: jdx/mise-action@v5
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
 
       - name: Update Hugo Modules
         run: hugo mod tidy
@@ -44,7 +44,7 @@ jobs:
 
       # push the generated content into the `gh-pages` branch.
       - name: Deploy
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
           github_token: ${{ secrets.TOKEN }}
           publish_branch: gh-pages
